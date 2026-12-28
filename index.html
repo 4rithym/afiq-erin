@@ -143,7 +143,7 @@ footer{position:relative;overflow:hidden;text-align:center;padding:clamp(56px,8v
 #music svg{width:22px;height:22px;fill:currentColor;display:block}#song{font-size:18px;line-height:1.1;padding:0 4px 0 10px;width:148px}
 #music .pz,#music.on .pl{display:none}#music.on .pz{display:block}
 </style>
-<div id="music" role="group" aria-label="Music"><button id="play" type="button" aria-label="Play music"><svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L20 12 7 20Z"/></svg><svg class="pz" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4H10V20H6ZM14 4H18V20H14Z"/></svg></button><span id="song">Play music</span><button id="next" type="button" aria-label="Next song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5L15 12 4 19ZM16 5H19V19H16Z"/></svg></button><audio id="au" preload="none" src="canon-in-d.mp3"></audio></div>
+<div id="music" role="group" aria-label="Music"><button id="play" type="button" aria-label="Play music"><svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L20 12 7 20Z"/></svg><svg class="pz" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4H10V20H6ZM14 4H18V20H14Z"/></svg></button><span id="song">Play music</span><button id="next" type="button" aria-label="Next song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5L15 12 4 19ZM16 5H19V19H16Z"/></svg></button><audio id="au" preload="none" src="canon-in-d-slowed.mp3"></audio></div>
 
 
 <script>{
@@ -172,7 +172,7 @@ const p=document.createElement('i'),d=4+Math.random()*3,w=Math.random()*1.5;p.cl
 p.style.cssText=`left:${Math.random()*100}%;background:${['#fff','#fbe6df','#f2cfc6'][i%3]};animation-duration:${d}s;animation-delay:${w}s;--x:${Math.random()*160-80}px;--r:${Math.random()*900}deg`+(still?`;top:${Math.random()*95}%`:'');
 document.body.append(p);setTimeout(()=>p.remove(),(d+w)*1000)}};
 // Browsers only allow sound after a tap, so the music starts with the seal
-const songs=[['canon-in-d.mp3','Canon in D, Pachelbel'],['two-paths-waltz.mp3','Two Paths, a waltz']],au=$('au');let cur=0,away=false;
+const songs=[['canon-in-d-slowed.mp3','Canon in D, slowed + reverb'],['two-paths-waltz.mp3','Two Paths, a waltz']],au=$('au');let cur=0,away=false;
 const start=()=>{$('song').textContent=songs[cur][1];au.volume=.7;au.play().catch(()=>{if(au.error)$('song').textContent='Music could not load'})};
 const skip=()=>{cur=(cur+1)%songs.length;au.src=songs[cur][0];start()};
 au.addEventListener('play',()=>{$('music').classList.add('on');$('play').setAttribute('aria-label','Pause music')});

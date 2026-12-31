@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Congratulations Afiq &amp; Erin</title>
+<meta name="claude:search" content="An animated wedding and new year wish for Afiq and Erin, a digital greeting card. The word congratulations in many languages forms two linked gold rings, which turn into a champagne and ivory flower while lines of code type themselves, ending with gold fireworks and Happy New Year 2027. Tap Replay to watch again, drag to spin.">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#03130f;color:#fff5e0;color-scheme:dark;font:16px/1.55 'JetBrains Mono',ui-monospace,Menlo,monospace;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#top,#end{position:fixed;left:16px;right:16px;text-align:center;pointer-events:none;transition:opacity 1s}
+#top{top:7vh;font-size:clamp(17px,2.4vh,24px);font-weight:400;margin:0;line-height:1.4;text-wrap:balance}
+#code{position:fixed;left:50%;bottom:11vh;width:min(340px,88vw);transform:translateX(-50%);height:132px;overflow:hidden;margin:0;font:inherit;font-size:14px;line-height:22px;pointer-events:none;transition:opacity .8s;display:flex;flex-direction:column;justify-content:flex-end;-webkit-mask:linear-gradient(transparent,#000 45%);mask:linear-gradient(transparent,#000 45%)}
+#code div{white-space:pre;flex:none}#code i{font-style:normal;color:#6d8a7c;display:inline-block;width:2.4em}
+.k{color:#f0b34f}.f{color:#ffe2a0}.s{color:#f5a58f}.c{color:#93b3a4}
+.cur{background:#ffd98a;display:inline-block;width:.55em;height:1.1em;vertical-align:-.2em}
+#end{bottom:14vh;font-size:clamp(24px,min(4.2vh,8vw),40px);font-weight:600;opacity:0;text-shadow:0 0 18px #d08a20,0 0 4px #000}
+#again{position:fixed;bottom:max(16px,3vh);left:50%;transform:translateX(-50%);min-height:44px;padding:0 20px;border:1px solid #d9a44a88;border-radius:22px;background:#0b261e;color:#ffeecb;font:inherit;cursor:pointer;opacity:0;visibility:hidden;transition:opacity 1s}
+.done #end{opacity:1}.done #again{opacity:1;visibility:visible}.done #code{opacity:0}
+#again:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#end small{display:block;font-size:max(14px,.45em);font-weight:400;white-space:pre-line;margin-top:6px;color:#f3dcae}
+</style></head><body>
+<canvas id="cv" role="img" aria-label="Words of congratulations form two gold rings, then bloom into a flower under fireworks"></canvas>
+<h1 id="top"></h1>
+<pre id="code" aria-hidden="true"></pre>
+<div id="end"></div>
+<button id="again">Replay</button>
+<script>
+{
+// ====== CHANGE THESE ======
+const COUPLE = 'Afiq & Erin';
+const TOP_TEXT = n => `congratulations, in ${n} languages`;
+const MESSAGE = COUPLE;
+const WISH = 'happy wedding day\nand happy new year 2027';
+const CODE = [
+  '// two hearts, one promise',
+  'const wishes = gather(everyLanguage)',
+  'const rings = shape(wishes, 2)',
+  'rings.link("Afiq", "Erin")',
+  'rings.shine()',
+  '',
+  '// a new year, a new life together',
+  'const flower = rings.open()',
+  'flower.grow()',
+  'flower.bloom({ year: 2027 })',
+  '',
+  'celebrate("' + COUPLE + '")'
+];
+// ==========================
+
+const WORDS = ["tahniah", "selamat", "congratulations", "felicidades", "parabéns", "félicitations", "congratulazioni", "herzlichen Glückwunsch", "gefeliciteerd", "baie geluk", "grattis", "gratulerer", "tillykke", "til hamingju", "onnittelut", "palju õnne", "apsveicu", "sveikinu", "gratulacje", "gratuluji", "gratulujem", "čestitke", "čestitam", "gratulálok", "felicitări", "честито", "поздравляю", "вітаю", "συγχαρητήρια", "tebrikler", "təbriklər", "tabriklayman", "құттықтаймын", "urime", "مبروك", "تبریک", "مبارک ہو", "बधाई हो", "অভিনন্দন", "வாழ்த்துக்கள்", "అభినందనలు", "बधाई छ", "ยินดีด้วย", "ຊົມເຊີຍ", "chúc mừng", "maligayang bati", "恭喜", "おめでとう", "축하해요", "баяр хүргэе", "hongera", "hambalyo", "arahabaina", "hoʻomaikaʻi", "comhghairdeas", "llongyfarchiadau", "felicitats", "zorionak", "gratulon", "გილოცავ", "շնորհավոր", "מזל טוב", "pîroz be", "felisitasyon"];
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), g = cv.getContext('2d'), PI = Math.PI, TAU = PI * 2;
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const R = Math.random, clamp = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const mix = (a, b, t) => a + (b - a) * t;
+$('top').textContent = TOP_TEXT(WORDS.length);
+$('end').textContent = MESSAGE;
+{ const w = document.createElement('small'); w.textContent = WISH; $('end').append(w); }
+
+// Every phrase is drawn once per colour into one sheet, then stamped many times
+const COLS = ['#b9741f', '#e3b166', '#fff3d8', '#7fc08f'], CW = 300, RH = 24;
+const sheet = document.createElement('canvas'), wid = [];
+sheet.width = CW * COLS.length; sheet.height = RH * WORDS.length;
+{
+  const s = sheet.getContext('2d');
+  s.font = '600 17px "JetBrains Mono",ui-monospace,sans-serif'; s.textBaseline = 'middle';
+  WORDS.forEach((w, i) => {
+    wid[i] = Math.min(CW - 6, Math.ceil(s.measureText(w).width) + 4);
+    COLS.forEach((c, k) => { s.fillStyle = c; s.textAlign = 'left'; s.direction = 'ltr'; s.fillText(w, k * CW + 2, i * RH + RH / 2, CW - 8); });
+  });
+}
+
+// Petal rings: count, length, how far they open, start angle
+const RINGS = [[3, .5, .42, 0], [5, .72, .74, .5], [5, .95, 1.02, .2], [6, 1.18, 1.26, .7], [7, 1.36, 1.5, .1]];
+const N = 3400, P = [];
+for (let i = 0; i < N; i++) {
+  const p = { w: i % WORDS.length, d: R(), tw: R() * TAU };
+  const a = R() * TAU, b = Math.acos(2 * R() - 1), r = 3 + R() * 3;
+  p.s = [r * Math.sin(b) * Math.cos(a), r * Math.cos(b), r * Math.sin(b) * Math.sin(a)];
+  // two linked rings; the second carries a small diamond
+  const side = i % 2 ? 1 : -1, t = R() * TAU, tube = R() * TAU, lean = side * .62;
+  const rr = .66 + .06 * Math.cos(tube), cl = Math.cos(lean), sl = Math.sin(lean);
+  const lay = (x, y, z) => [x, y * cl - z * sl, y * sl + z * cl];
+  p.h = lay(rr * Math.cos(t), rr * Math.sin(t), .09 * Math.sin(tube)); p.h[0] += side * .36;
+  p.hq = lay(-Math.sin(t), Math.cos(t), 0);
+  if (side > 0 && R() < .2) {
+    const f = R() * TAU, v = R(), w = v < .3 ? mix(.12, .2, v / .3) : .2 * (1 - (v - .3) / .7);
+    p.h = lay(w * Math.cos(f), 1.02 - v * .3, w * Math.sin(f)); p.h[0] += .36; p.hq = [1, 0, 0]; p.gem = 1;
+  }
+  if (i < 480) {                                   // stem and leaves
+    p.green = 1;
+    if (i < 200) { p.kind = 0; p.v = R(); p.a = R() * TAU; }
+    else { p.kind = 1; p.leaf = i % 3; p.v = R(); p.u = i % 4 ? Math.round((2 * R() - 1) * 4) / 4 : (R() < .5 ? -1 : 1); }
+  } else {                                         // petals
+    p.kind = 2;
+    const c = R(), q = c < .07 ? 0 : c < .2 ? 1 : c < .41 ? 2 : c < .69 ? 3 : 4; p.r = q;
+    const [n, , , off] = RINGS[q];
+    p.a = off + (R() * n | 0) * TAU / n;
+    p.edge = R() < .2;
+    p.u = p.edge ? 2 * R() - 1 : Math.round((2 * R() - 1) * 9) / 9;
+    p.v = p.edge ? 1 : Math.pow(R(), .7);
+  }
+  P.push(p);
+}
+const LEAF = [[-.75, .3, 1.05], [-1.0, PI + .2, 1.1], [-1.6, -.5, .75]];
+
+function flower(p, v, open, grow, o) {
+  if (p.kind === 0) {
+    const y = -.1 - v * 2.5 * grow;
+    o[0] = .045 * Math.cos(p.a) + .07 * Math.sin(v * 3); o[1] = y; o[2] = .045 * Math.sin(p.a);
+  } else if (p.kind === 1) {
+    const [y0, az, len] = LEAF[p.leaf], L = len * grow, w = .24 * Math.sin(PI * Math.pow(v, .8)) * p.u * grow;
+    const x = v * L, c = Math.cos(az), s = Math.sin(az);
+    o[0] = x * c - w * s; o[1] = y0 * grow + .55 * L * v * (1.25 - v) - Math.abs(w) * -.35; o[2] = x * s + w * c;
+  } else {
+    const q = RINGS[p.r], op = ease(open * 1.9 - (4 - p.r) * .2);
+    const th = mix(.2 + p.r * .035, q[2], op) * mix(.45 + .55 * v, 1.12 - .2 * v, op), L = mix(.75 + p.r * .06, q[1], op);
+    const tip = 1 - .17 * Math.abs(p.u) ** 2.4 - .05 * Math.cos(p.u * 9) ** 2, d = L * v * tip;
+    const az = p.a + p.u * mix(.5, .66, op) * (1 - .3 * v ** 4) * (TAU / q[0]) + (1 - op) * v * .9;
+    const rad = d * Math.sin(th) + .03;
+    o[0] = rad * Math.cos(az); o[1] = d * Math.cos(th) + .04 * Math.sin(p.u * 7) * v * op - .1; o[2] = rad * Math.sin(az);
+  }
+}
+
+let W, H, D, U;
+const stars = Array.from({ length: 80 }, () => [R(), R(), R() * TAU, R() < .25 ? 5 + R() * 5 : 1 + R() * 2]);
+function size() {
+  D = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  cv.width = W * D; cv.height = H * D; U = Math.min(W * .31, H * .195);
+}
+addEventListener('resize', size); size();
+
+let spin = 0, tilt = 0, drag = null, vel = 0;
+cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  vel = (e.clientX - drag[0]) * .008; spin += vel;
+  tilt = Math.max(-.5, Math.min(.7, tilt + (e.clientY - drag[1]) * .005));
+  drag = [e.clientX, e.clientY];
+});
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => drag = null);
+
+// Code typing, timed to the shapes. One start time per line.
+const AT = [.2, 1.7, 3, 4.1, 4.8, 5.4, 5.7, 7.1, 8.3, 9.2, 10.6, 10.9];
+let shown = '';
+function paintCode(t) {
+  let last = 0; AT.forEach((s, i) => { if (t >= s) last = i; });
+  const n = Math.min(CODE[last].length, Math.max(0, (t - AT[last]) * 34 | 0)), key = last + ':' + n;
+  if (key === shown) return; shown = key;
+  const box = $('code'); box.textContent = '';
+  for (let i = Math.max(0, last - 6); i <= last; i++) {
+    const row = document.createElement('div'), no = document.createElement('i'), txt = i < last ? CODE[i] : CODE[i].slice(0, n);
+    no.textContent = i + 1; row.append(no);
+    for (const m of txt.matchAll(/(\/\/.*)|("[^"]*"?)|\b(const|new)\b|(\w+)(?=\()|[^\w"\/]+|\w+|./g)) {
+      const s = document.createElement('span'); s.textContent = m[0];
+      s.className = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : m[4] ? 'f' : ''; row.append(s);
+    }
+    if (i === last) { const c = document.createElement('span'); c.className = 'cur'; row.append(c); }
+    box.append(row);
+  }
+}
+
+let T = still ? 99 : 0, prev = 0;
+const A = [0, 0, 0], B = [0, 0, 0];
+function frame(now) {
+  const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now; T += dt;
+  const open = ease((T - 9.2) / 4.2), grow = ease((T - 7.7) / 2), folded = ease((T - 7) / 2);
+  if (!drag) { spin += still ? 0 : vel + dt * mix(.75, .22, folded); vel *= .93; }
+  const beat = folded < 1 && T > 4 ? 1 + .03 * Math.max(0, Math.sin((T - 4) * 6.5)) ** 3 * (1 - folded) : 1;
+  const tx = tilt + .12 + folded * .26 + open * .42, cx = Math.cos(tx), sx = Math.sin(tx), cy = Math.cos(spin), sy = Math.sin(spin);
+  const ox = W / 2, oy = H * .4;
+
+  g.setTransform(D, 0, 0, D, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.fillStyle = '#03130f'; g.fillRect(0, 0, W, H);
+  const lit = ease(T / 3), gl = g.createRadialGradient(ox, oy, 0, ox, oy, U * 2.3);
+  gl.addColorStop(0, `rgba(205,140,40,${.3 * lit * beat})`); gl.addColorStop(.45, `rgba(70,100,50,${.13 * lit})`); gl.addColorStop(1, 'rgba(10,50,35,0)');
+  g.fillStyle = gl; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#ffe3f0';
+  for (const [x, y, f, s] of stars) {
+    g.globalAlpha = .25 + .6 * Math.abs(Math.sin(f + (still ? 0 : now / 1300)));
+    const X = x * W, Y = (y + (still ? 0 : Math.max(0, T - 11) * (.012 + s * .002))) % 1 * H; g.fillRect(X - s, Y - .4, s * 2, .8); g.fillRect(X - .4, Y - s, .8, s * 2);
+  }
+
+  g.globalCompositeOperation = 'lighter';
+  // new year fireworks, once the flower is open
+  if (T > 12) for (let b = 0; b < 5; b++) {
+    const c = still ? .45 : (T - 12) / 2.8 - b * .2, n = Math.floor(c), q = c - n; if (c < 0) continue;
+    const rnd = m => { const v = Math.sin((b * 7 + n * 13 + m) * 91.7) * 4375.5; return v - Math.floor(v); };
+    const X = (b % 2 ? .62 + rnd(1) * .32 : .06 + rnd(1) * .32) * W, Y = (.13 + rnd(2) * .5) * H, far = U * (.35 + rnd(3) * .4) * (1 - (1 - q) ** 3);
+    g.strokeStyle = ['#ffcf6b', '#fff3d8', '#ff9f8a'][(b + n) % 3]; g.lineWidth = 1.5; g.globalAlpha = (1 - q) ** 1.3 * .9;
+    g.beginPath();
+    for (let a = 0; a < 26; a++) {
+      const h = a * TAU / 26, m = far * (a % 2 ? 1 : .72), dx = Math.cos(h), dy = Math.sin(h), fall = q * q * U * .22;
+      g.moveTo(X + dx * m * mix(.35, .88, q), Y + dy * m * mix(.35, .88, q) + fall * .8); g.lineTo(X + dx * m, Y + dy * m + fall);
+    }
+    g.stroke();
+  }
+  for (const p of P) {
+    const ga = ease((T - p.d * 1.4) / 2.2), fo = ease((T - 7 - p.d * .9) / 1.5);
+    let x = mix(p.s[0], p.h[0] * beat, ga), y = mix(p.s[1], p.h[1] * beat, ga), z = mix(p.s[2], p.h[2] * beat, ga), [qx, qy, qz] = p.hq;
+    if (fo > 0) {
+      flower(p, p.v, open, grow, A);
+      if (p.edge) { const u = p.u; p.u = u + .05; flower(p, 1, open, grow, B); p.u = u; } else flower(p, p.v + .04, open, grow, B);
+      const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], l = Math.hypot(dx, dy, dz) || 1;
+      qx = mix(qx, dx / l, fo); qy = mix(qy, dy / l, fo); qz = mix(qz, dz / l, fo);
+      x = mix(x, A[0], fo); y = mix(y, A[1], fo); z = mix(z, A[2], fo);
+    }
+    const X = x * cy + z * sy, Z0 = z * cy - x * sy, Y = y * cx - Z0 * sx, Z = y * sx + Z0 * cx;
+    const e = 5 / (5 - Z); if (e < 0 || e > 6) continue;
+    let vx = qx * cy + qz * sy; const vz0 = qz * cy - qx * sy; let vy = -(qy * cx - vz0 * sx);
+    if (vx < 0) { vx = -vx; vy = -vy; }                       // keep words the right way round
+    const l = Math.hypot(vx, vy) || 1, long = Math.max(.3, l), c = vx / l, s = vy / l;
+    const k = U * e * mix(p.gem ? .0009 : .0021, p.green ? .0016 : .0018, fo) * D;
+    const col = fo > .5 ? (p.green ? 3 : p.edge ? 2 : p.v > .72 ? 1 : 0) : p.gem || p.w % 11 === 0 ? 2 : p.w % 3 ? 0 : 1;
+    const depth = Math.max(p.green ? .5 : 0, clamp(.62 + Z * .42)), tw = .82 + .18 * Math.sin(p.tw + now / 500);
+    g.globalAlpha = clamp((.15 + ga * mix(.55, p.kind === 2 && !p.edge ? mix(.4, .8, open * p.v) : .85, fo)) * depth * tw * (p.green ? mix(1, .75 * grow, fo) : 1));
+    g.setTransform(c * k * long, s * k * long, -s * k, c * k, (ox + X * U * e) * D, (oy - Y * U * e) * D);
+    g.drawImage(sheet, col * CW, p.w * RH, wid[p.w], RH, -wid[p.w] / 2, -RH / 2, wid[p.w], RH);
+  }
+  paintCode(T);
+  document.body.classList.toggle('done', T > 13.2);
+  requestAnimationFrame(frame);
+}
+$('again').addEventListener('click', () => { T = 0; tilt = 0; vel = 0; shown = ''; });
+requestAnimationFrame(frame);
+}
+</script></body></html>
